@@ -24,7 +24,7 @@ jobs:
       - name: Checkout onde-sdk-java
         uses: actions/checkout@v4
         with:
-          repository: onde-io/onde-sdk-java
+          repository: aryamind-tech/onde-sdk-java
           path: onde-sdk-java
 
       - name: Set up JDK 21
