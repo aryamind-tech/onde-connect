@@ -1,0 +1,43 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    name: build & test (JDK 21)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout onde-connect
+        uses: actions/checkout@v4
+        with:
+          path: onde-connect
+
+      # The connect modules depend on io.onde:onde-sdk-java, which is not
+      # yet published to Maven Central. Check out the sibling repo and
+      # install it to the local Maven repository so the connect build can
+      # resolve it.
+      - name: Checkout onde-sdk-java
+        uses: actions/checkout@v4
+        with:
+          repository: onde-io/onde-sdk-java
+          path: onde-sdk-java
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Install onde-sdk-java to local Maven
+        working-directory: onde-sdk-java
+        run: mvn -B -ntp clean install -DskipTests
+
+      - name: Build & test
+        working-directory: onde-connect
+        run: mvn -B -ntp clean verify

@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+                             https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>io.onde.connect</groupId>
+    <artifactId>onde-connect-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <name>Onde Connect</name>
+    <description>
+        Adapters that capture events from existing systems (PostgreSQL CDC,
+        Kafka topics) and publish them to Onde, plus sinks that archive Onde
+        events to external systems (S3). Apache 2.0 — connectors must be
+        usable by any application regardless of its own licence.
+
+        Each connector is a parallel, independently runnable module.
+        connect-core holds only the OndeConnector lifecycle interface they
+        all implement; there is no shared "plugin framework" beyond that.
+        See T20 of the Onde technical specification for the S3 sink
+        architecture.
+    </description>
+    <url>https://github.com/onde-io/onde-connect</url>
+    <inceptionYear>2026</inceptionYear>
+
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <organization>
+        <name>Onde</name>
+        <url>https://onde.io</url>
+    </organization>
+
+    <scm>
+        <connection>scm:git:https://github.com/onde-io/onde-connect.git</connection>
+        <developerConnection>scm:git:git@github.com:onde-io/onde-connect.git</developerConnection>
+        <url>https://github.com/onde-io/onde-connect</url>
+        <tag>HEAD</tag>
+    </scm>
+
+    <issueManagement>
+        <system>GitHub</system>
+        <url>https://github.com/onde-io/onde-connect/issues</url>
+    </issueManagement>
+
+    <modules>
+        <module>connect-core</module>
+        <module>connect-postgres-cdc</module>
+        <module>connect-kafka-bridge</module>
+        <module>connect-s3-sink</module>
+    </modules>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+
+        <java.version>21</java.version>
+        <maven.compiler.release>21</maven.compiler.release>
+
+        <!-- Required tool versions. Enforced by maven-enforcer-plugin. -->
+        <required.maven.version>3.9.0</required.maven.version>
+        <required.java.version>21</required.java.version>
+
+        <!-- Onde SDK. Resolved from Maven local until onde-sdk-java is
+             published to Central. -->
+        <onde-sdk.version>0.1.0-SNAPSHOT</onde-sdk.version>
+
+        <!-- Connector library versions. Each connector pulls only what it
+             needs — no AWS SDK in Postgres or Kafka modules, no Debezium
+             in Kafka or S3 modules, etc. -->
+        <debezium.version>2.7.3.Final</debezium.version>
+        <kafka-clients.version>3.8.1</kafka-clients.version>
+        <aws-sdk.version>2.29.6</aws-sdk.version>
+        <slf4j.version>2.0.16</slf4j.version>
+        <junit.version>5.11.3</junit.version>
+
+        <!-- Plugin versions. -->
+        <maven-compiler-plugin.version>3.13.0</maven-compiler-plugin.version>
+        <maven-surefire-plugin.version>3.5.2</maven-surefire-plugin.version>
+        <maven-enforcer-plugin.version>3.5.0</maven-enforcer-plugin.version>
+        <maven-jar-plugin.version>3.4.2</maven-jar-plugin.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>io.onde</groupId>
+                <artifactId>onde-sdk-java</artifactId>
+                <version>${onde-sdk.version}</version>
+            </dependency>
+
+            <!-- Internal connect-core utility module. The three connectors
+                 depend on it for the OndeConnector interface; they do not
+                 depend on each other. -->
+            <dependency>
+                <groupId>io.onde.connect</groupId>
+                <artifactId>connect-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>io.debezium</groupId>
+                <artifactId>debezium-api</artifactId>
+                <version>${debezium.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.debezium</groupId>
+                <artifactId>debezium-embedded</artifactId>
+                <version>${debezium.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.debezium</groupId>
+                <artifactId>debezium-connector-postgres</artifactId>
+                <version>${debezium.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.apache.kafka</groupId>
+                <artifactId>kafka-clients</artifactId>
+                <version>${kafka-clients.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${aws-sdk.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>org.slf4j</groupId>
+                <artifactId>slf4j-api</artifactId>
+                <version>${slf4j.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.junit</groupId>
+                <artifactId>junit-bom</artifactId>
+                <version>${junit.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>${maven-compiler-plugin.version}</version>
+                    <configuration>
+                        <release>${maven.compiler.release}</release>
+                        <encoding>${project.build.sourceEncoding}</encoding>
+                        <parameters>true</parameters>
+                        <showWarnings>true</showWarnings>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>${maven-surefire-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-jar-plugin</artifactId>
+                    <version>${maven-jar-plugin.version}</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>${maven-enforcer-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>enforce-build-environment</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireMavenVersion>
+                                    <version>[${required.maven.version},)</version>
+                                </requireMavenVersion>
+                                <requireJavaVersion>
+                                    <version>[${required.java.version},)</version>
+                                </requireJavaVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
