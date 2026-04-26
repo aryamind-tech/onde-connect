@@ -25,6 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: aryamind-tech/onde-sdk-java
+          token: ${{ secrets.GH_PAT }}
           path: onde-sdk-java
 
       - name: Set up JDK 21
@@ -36,8 +37,10 @@ jobs:
 
       - name: Install onde-sdk-java to local Maven
         working-directory: onde-sdk-java
-        run: mvn -B -ntp clean install -DskipTests
+        # Skip spotless/checkstyle here — the SDK runs them in its own
+        # CI; this step only needs to materialize the artifact locally.
+        run: mvn -B -ntp clean install -DskipTests -Dspotless.check.skip=true -Dcheckstyle.skip=true
 
       - name: Build & test
         working-directory: onde-connect
-        run: mvn -B -ntp clean verify
+        run: mvn -B -ntp spotless:check checkstyle:check clean verify
