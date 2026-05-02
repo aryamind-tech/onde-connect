@@ -5,32 +5,37 @@
                              https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>io.onde.connect</groupId>
+    <groupId>io.onde</groupId>
     <artifactId>onde-connect-parent</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <name>Onde Connect</name>
     <description>
-        Adapters that capture events from existing systems (PostgreSQL CDC,
-        Kafka topics) and publish them to Onde, plus sinks that archive Onde
-        events to external systems (S3). Apache 2.0 — connectors must be
-        usable by any application regardless of its own licence.
+        Cross-organisation protocol for verifiable event exchange per spec
+        v2.3 §"Onde Connect". Two or more organisations exchange events
+        and proofs with mutual cryptographic verification but no shared
+        infrastructure and no required trust in either party or any
+        intermediary.
 
-        Each connector is a parallel, independently runnable module.
-        connect-core holds only the OndeConnector lifecycle interface they
-        all implement; there is no shared "plugin framework" beyond that.
-        See T20 of the Onde technical specification for the S3 sink
-        architecture.
+        Status: v1 launch (week 7 work). Commercial — BUSL 1.1 licensed.
+
+        History (audit D7-CRIT-1, SPEC_DECISIONS.md D22): until 2026-05-02
+        this repository contained external-source adapters; that content
+        was relocated to onde-adapters. This repository now exclusively
+        implements the cross-organisation protocol per spec.
     </description>
     <url>https://github.com/onde-io/onde-connect</url>
     <inceptionYear>2026</inceptionYear>
 
     <licenses>
         <license>
-            <name>Apache License, Version 2.0</name>
-            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <name>Business Source License 1.1</name>
+            <url>https://mariadb.com/bsl11/</url>
             <distribution>repo</distribution>
+            <comments>See LICENSE.txt for parameters (file to be added in
+                a follow-up commit per SPEC_DECISIONS.md D23). Converts to
+                Apache License 2.0 on the Change Date.</comments>
         </license>
     </licenses>
 
@@ -52,10 +57,9 @@
     </issueManagement>
 
     <modules>
-        <module>connect-core</module>
-        <module>connect-postgres-cdc</module>
-        <module>connect-kafka-bridge</module>
-        <module>connect-s3-sink</module>
+        <module>connect-protocol</module>
+        <module>connect-server</module>
+        <module>connect-cli</module>
     </modules>
 
     <properties>
@@ -65,24 +69,13 @@
         <java.version>21</java.version>
         <maven.compiler.release>21</maven.compiler.release>
 
-        <!-- Required tool versions. Enforced by maven-enforcer-plugin. -->
         <required.maven.version>3.9.0</required.maven.version>
         <required.java.version>21</required.java.version>
 
-        <!-- Onde SDK. Resolved from Maven local until onde-sdk-java is
-             published to Central. -->
-        <onde-sdk.version>0.1.0-SNAPSHOT</onde-sdk.version>
-
-        <!-- Connector library versions. Each connector pulls only what it
-             needs — no AWS SDK in Postgres or Kafka modules, no Debezium
-             in Kafka or S3 modules, etc. -->
-        <debezium.version>2.7.3.Final</debezium.version>
-        <kafka-clients.version>3.8.1</kafka-clients.version>
-        <aws-sdk.version>2.29.6</aws-sdk.version>
-        <slf4j.version>2.0.16</slf4j.version>
+        <onde-protocol.version>0.1.0-SNAPSHOT</onde-protocol.version>
+        <onde-verify.version>0.1.0-SNAPSHOT</onde-verify.version>
         <junit.version>5.11.3</junit.version>
 
-        <!-- Plugin versions. -->
         <maven-compiler-plugin.version>3.13.0</maven-compiler-plugin.version>
         <maven-surefire-plugin.version>3.5.2</maven-surefire-plugin.version>
         <maven-enforcer-plugin.version>3.5.0</maven-enforcer-plugin.version>
@@ -97,53 +90,13 @@
         <dependencies>
             <dependency>
                 <groupId>io.onde</groupId>
-                <artifactId>onde-sdk-java</artifactId>
-                <version>${onde-sdk.version}</version>
-            </dependency>
-
-            <!-- Internal connect-core utility module. The three connectors
-                 depend on it for the OndeConnector interface; they do not
-                 depend on each other. -->
-            <dependency>
-                <groupId>io.onde.connect</groupId>
-                <artifactId>connect-core</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>io.debezium</groupId>
-                <artifactId>debezium-api</artifactId>
-                <version>${debezium.version}</version>
+                <artifactId>onde-protocol</artifactId>
+                <version>${onde-protocol.version}</version>
             </dependency>
             <dependency>
-                <groupId>io.debezium</groupId>
-                <artifactId>debezium-embedded</artifactId>
-                <version>${debezium.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.debezium</groupId>
-                <artifactId>debezium-connector-postgres</artifactId>
-                <version>${debezium.version}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>org.apache.kafka</groupId>
-                <artifactId>kafka-clients</artifactId>
-                <version>${kafka-clients.version}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>software.amazon.awssdk</groupId>
-                <artifactId>bom</artifactId>
-                <version>${aws-sdk.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-
-            <dependency>
-                <groupId>org.slf4j</groupId>
-                <artifactId>slf4j-api</artifactId>
-                <version>${slf4j.version}</version>
+                <groupId>io.onde</groupId>
+                <artifactId>onde-verify</artifactId>
+                <version>${onde-verify.version}</version>
             </dependency>
 
             <dependency>
@@ -220,9 +173,6 @@
                         <consoleOutput>true</consoleOutput>
                         <failOnViolation>true</failOnViolation>
                         <includeTestSourceDirectory>true</includeTestSourceDirectory>
-                        <!-- Restrict to hand-written sources. Without this,
-                             generated-sources (protoc, etc.) are scanned and
-                             will fail rules like LineLength. -->
                         <sourceDirectories>
                             <sourceDirectory>${project.build.sourceDirectory}</sourceDirectory>
                         </sourceDirectories>

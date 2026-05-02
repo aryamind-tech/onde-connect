@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+                             https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.onde</groupId>
+        <artifactId>onde-connect-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>connect-protocol</artifactId>
+    <name>Onde Connect :: Protocol</name>
+    <description>
+        Placeholder for week-7 implementation. The .onde contact card and
+        trust types per spec v2.3 §"Onde Connect".
+    </description>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.onde</groupId>
+            <artifactId>onde-protocol</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.onde</groupId>
+            <artifactId>onde-verify</artifactId>
+        </dependency>
+    </dependencies>
+</project>

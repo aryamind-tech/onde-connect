@@ -1,59 +1,78 @@
-# onde-connect
+# Onde Connect
 
-Adapters and sinks that move events between Onde and existing systems.
-Apache 2.0 — connectors are integration code and must be free of viral
-licence terms regardless of how the application that runs them is
-licensed.
+Cross-organisation protocol for verifiable event exchange.
 
-## The connector pattern
+## Status
 
-A connector is a long-running process (or embeddable library) that
-implements one of two roles:
-
-- **Adapter** — captures events from an external system and produces
-  them onto an Onde producer chain. The adapter owns a checkpoint so it
-  can resume after a restart without losing or duplicating events.
-- **Sink** — consumes events from an Onde producer chain and writes them
-  to an external system. The sink owns a consumer checkpoint on its own
-  Onde chain so its progress is itself audit-trail visible.
-
-Every connector implements the small `OndeConnector` lifecycle interface
-in [`connect-core`](connect-core/) — `start()`, `stop()`, `name()`, and
-nothing else. There is deliberately no plugin framework, no service
-loader, no shared configuration model. Each connector is a normal Java
-process that happens to share one interface.
-
-## Modules
-
-| Module                                                  | Role    | Source library                                   | Purpose                                                                  |
-|---------------------------------------------------------|---------|--------------------------------------------------|--------------------------------------------------------------------------|
-| [`connect-core`](connect-core/)                         | utility | —                                                | The `OndeConnector` lifecycle interface. Nothing else.                   |
-| [`connect-postgres-cdc`](connect-postgres-cdc/)         | adapter | [Debezium embedded](https://debezium.io/) (ASL2) | Streams PostgreSQL logical-replication changes onto an Onde chain.       |
-| [`connect-kafka-bridge`](connect-kafka-bridge/)         | adapter | `kafka-clients` (ASL2)                           | Bridges a Kafka topic onto an Onde chain (or vice versa).                |
-| [`connect-s3-sink`](connect-s3-sink/)                   | sink    | AWS SDK for Java v2                              | Archives closed Onde segments to S3 per the T20 segment-tiering protocol. |
-
-The three connector modules are **parallel siblings** — they do not
-depend on each other and they do not share runtime code beyond the
-`OndeConnector` interface. A deployment that only needs S3 archival
-should depend on `connect-s3-sink` alone and never pull Debezium or
-Kafka onto its classpath.
-
-## Build
-
-Requires JDK 21 and Maven 3.9+. Each connector depends on
-`io.onde:onde-sdk-java` (Apache 2.0). Until that artifact is published to
-Maven Central, install it from the sibling checkout:
-
-```sh
-# one-time, from the parent of this repo
-( cd ../onde-sdk-java && mvn -B -ntp clean install -DskipTests )
-
-# then, in this repo
-mvn clean verify
-```
-
-Each module produces its own runnable jar under `target/`.
+v1 launch (week 7 work). Commercial — BUSL 1.1 licensed.
 
 ## License
 
-Apache License 2.0 — see [`LICENSE.txt`](LICENSE.txt).
+Business Source License 1.1. Converts to Apache License 2.0 on the
+Change Date. See LICENSE.txt for parameters (to be added in a follow-up
+commit per SPEC_DECISIONS.md D23).
+
+## Standalone operation
+
+This module works alone. Once week-7 implementation lands, two
+instances of `onde-connect` can exchange events between organisations
+with no shared infrastructure and no required trust in either party
+or any intermediary. Onde Store integration is the common deployment
+but not required.
+
+```
+cd ~/projects/onde-protocol && mvn install
+cd ~/projects/onde-verify  && mvn install
+cd ~/projects/onde-connect && mvn -o clean verify
+```
+
+## What this module does
+
+Per spec v2.3 §"Onde Connect", enables two or more organisations to
+exchange events and proofs with mutual cryptographic verification but
+no shared infrastructure and no required trust in either party or
+any intermediary.
+
+- `.onde` contact cards for trust establishment (`connect-protocol`)
+- gRPC protocol for cross-org event exchange (`connect-server`)
+- `.owp` as the wire format for proofs (defined in `onde-verify`,
+  using event types from `onde-protocol`)
+- Operator CLI for managing trust relationships (`connect-cli`)
+
+## What this module does NOT do
+
+- Generate proofs from external systems — that is Onde Witness
+- Store events — that is Onde Store
+- Verify proofs — that is Onde Verify (open source)
+- Execute contracts — that is Onde Contracts
+- Provide adapters for Postgres CDC / Kafka / S3 — that content was
+  relocated to Onde Adapters on 2026-05-02
+
+## Note on history
+
+Until 2026-05-02 this repository contained external-source adapters
+(`connect-core`, `connect-postgres-cdc`, `connect-kafka-bridge`,
+`connect-s3-sink`). That content has been relocated to
+[onde-adapters](../onde-adapters) (parking for Onde Witness) per audit
+D7-CRIT-1. This repository now exclusively implements the
+cross-organisation protocol per spec v2.3.
+
+The pre-relocation state is preserved at the git tag
+`pre-repositioning-2026-05-02` for archival purposes.
+
+## Modules
+
+- `connect-protocol` — `.onde` contact-card format and trust types
+  (placeholder for week 7)
+- `connect-server` — cross-org gRPC service (placeholder for week 7)
+- `connect-cli` — trust subcommand provider for `onde-cli`
+  (placeholder for week 7)
+
+## Module relationships
+
+Per spec v2.3:
+
+- onde-protocol (Apache 2.0) — protocol/event engine, dependency
+- onde-verify (Apache 2.0) — verification library, dependency
+- **onde-connect (this repo, BUSL)** — cross-org protocol
+- onde-store (BUSL) — common deployment companion but not required
