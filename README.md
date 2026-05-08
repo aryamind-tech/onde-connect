@@ -4,13 +4,17 @@ Cross-organisation protocol for verifiable event exchange.
 
 ## Status
 
-v1 launch (week 7 work). Commercial — BUSL 1.1 licensed.
+Post-MVP placeholder repository. Cross-organisation protocol design is
+sketched in spec v3.0 §13.1; first paying customers driving this use
+case will fund the implementation.
 
 ## License
 
-Business Source License 1.1. Converts to Apache License 2.0 on the
-Change Date. See LICENSE.txt for parameters (to be added in a follow-up
-commit per SPEC_DECISIONS.md D23).
+Proprietary commercial license — see [`LICENSE`](LICENSE). Source-available
+to paying customers under NDA; redistribution prohibited; no auto-conversion
+to open source. The earlier BUSL 1.1 plan was reverted in 09.03 per
+[`STRATEGY_DECISIONS.md`](https://github.com/aryamind-tech/onde/blob/main/docs/STRATEGY_DECISIONS.md)
+§S6.
 
 ## Standalone operation
 
@@ -74,5 +78,5 @@ Per spec v2.3:
 
 - onde-protocol (Apache 2.0) — protocol/event engine, dependency
 - onde-verify (Apache 2.0) — verification library, dependency
-- **onde-connect (this repo, BUSL)** — cross-org protocol
-- onde-store (BUSL) — common deployment companion but not required
+- **onde-connect (this repo, proprietary commercial)** — cross-org protocol
+- onde-store (proprietary commercial) — common deployment companion but not required
